@@ -8,9 +8,13 @@ extern "C" {
 #include <stddef.h> // size_t
 #include <stdbool.h> // bool
 
+#include "../attributes.h" // DEPRECATED
+
 /**
  * @brief Dynamic array of files on the file system.
+ * @deprecated Due to the fact that `directory_t` exists, this structure is no longer useful.
  */
+DEPRECATED("Use `directory_t` instead.")
 typedef struct
 {
     const char *root;
@@ -24,7 +28,9 @@ typedef struct
  * @param root Root of the directory where the files are located.
  * @returns A new dynamic array of files on the filesystem with a given root.
  * @exception If the array can not be allocated, an `AllocationError` is printed to `stderr` and the programme exits.
+ * @deprecated Due to the fact that `directory_init` exists, this constructor is no longer useful.
  */
+DEPRECATED("Use `directory_init` instead.")
 files_t files_init(const char *root);
 
 /**
@@ -33,7 +39,9 @@ files_t files_init(const char *root);
  * @param capacity Capacity with which to initialize the files.
  * @returns A new dynamic array of files on the filesystem with a given root and capacity.
  * @exception If the array can not be allocated, an `AllocationError` is printed to `stderr` and the programme exits.
+ * @deprecated Due to the fact that `directory_init_with_capacity` exists, this structure is no longer useful.
  */
+DEPRECATED("Use `directory_init_with_capcity` instead.")
 files_t files_init_with_capacity(const char *root, size_t capacity);
 
 /**
@@ -42,7 +50,9 @@ files_t files_init_with_capacity(const char *root, size_t capacity);
  * @param entry Path to append.
  * @exception If the array of files can not be reallocated, an `AllocationError` is printed to `stderr` and the programme exits after the given files are deallocated.
  * @exception If the entry can not be allocated, an `AllocationError` is printed to `stderr` and the programme exits after the given files are deallocated.
+ * @deprecated Due to the fact that `directory_append` exists, this function is no longer useful.
  */
+DEPRECATED("Use `directory_append` instead.")
 void files_append(files_t *files, const char *entry);
 
 /**
@@ -51,7 +61,9 @@ void files_append(files_t *files, const char *entry);
  * @param index Index of the path to obtain.
  * @returns A pointer to the path within the array of files at the given index.
  * @returns If the given index is greater than or equal to the size of the array of files, `NULL` is returned.
+ * @deprecated Due to the fact that `directory_at` exists, this function is no longer useful.
  */
+DEPRECATED("Use `directory_at` instead.")
 char **files_at(const files_t *files, size_t index);
 
 /**
@@ -59,6 +71,7 @@ char **files_at(const files_t *files, size_t index);
  * @param files Array of files to resize.
  * @exception If the array of files can not be reallocated, an `AllocationError` is printed to `stderr` and the programme exits after the given files are deallocated.
  */
+DEPRECATED("Use `directory_resize` instead.")
 void files_resize(files_t *files);
 
 /**
@@ -67,6 +80,7 @@ void files_resize(files_t *files);
  * @param scaler Scaling factor by which to resize the array of files.
  * @exception If the array of files can not be reallocated, an `AllocationError` is printed to `stderr` and the programme exits after the given files are deallocated.
  */
+DEPRECATED("Use `directory_resize_by` instead.")
 void files_resize_by(files_t *files, size_t scaler);
 
 /**
@@ -85,7 +99,9 @@ bool files_fill(files_t *files);
 /**
  * @brief Deallocate the array of files.
  * @param files Array to deallocate.
+ * @deprecated Due to the fact that `directory_delete` exists, this function is no longer useful.
  */
+DEPRECATED("Use `directory_delete` instead.")
 void files_delete(files_t *files);
 
 #if defined(__cplusplus)
