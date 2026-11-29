@@ -28,7 +28,7 @@ namespace polutils
              * @retval If the collection is `empty`, a `nullptr` is returned.
              * @retval If the given `index` is `outside` the `bounds` of the collection, a `nullptr` is returned.
              */
-            virtual const Type *at(std::size_t index) const = 0;
+            virtual const Type *at(std::size_t index) const noexcept = 0;
 
             /**
              * @brief Remove an item within the collection at a given index.
