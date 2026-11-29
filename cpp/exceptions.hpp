@@ -160,6 +160,20 @@ namespace polutils
         template <typename... Arguments>
         explicit IOError(const std::string &format, const Arguments &...arguments);
     };
+
+    /**
+     * @brief Exception for any not implemented code.
+     */
+    struct NotImplementedError : public Exception
+    {
+        /**
+         * @brief Construct an `NotImplementedError` with a formatted message.
+         * @param format A message string (without newline) to be displayed when the exception is thrown. The parameter is marked with const.
+         * @param arguments Variadic formatting arguments.
+         */
+        template <typename... Arguments>
+        explicit NotImplementedError(const std::string &format, const Arguments &...arguments);
+    };
 }
 
 #endif // EXCEPTIONS_HPP
@@ -210,7 +224,7 @@ namespace polutils
      * @param arguments Variadic formatting arguments.
      */
     template <typename... Arguments>
-    OverflowError::OverflowError(const std::string &format, const Arguments &...arguments) : Exception(format, arguments...)
+    OverflowError::OverflowError(const std::string &format, const Arguments &...arguments) : ValueError(format, arguments...)
     {
         _assign_name("OverflowError");
     }
@@ -221,7 +235,7 @@ namespace polutils
      * @param arguments Variadic formatting arguments.
      */
     template <typename... Arguments>
-    UnderflowError::UnderflowError(const std::string &format, const Arguments &...arguments) : Exception(format, arguments...)
+    UnderflowError::UnderflowError(const std::string &format, const Arguments &...arguments) : ValueError(format, arguments...)
     {
         _assign_name("UnderflowError");
     }
@@ -290,6 +304,17 @@ namespace polutils
     IOError::IOError(const std::string &format, const Arguments &...arguments) : Exception(format, arguments...)
     {
         _assign_name("IOError");
+    }
+
+    /**
+     * @brief Construct an `NotImplementedError` with a formatted message.
+     * @param format A message string (without newline) to be displayed when the exception is thrown. The parameter is marked with const.
+     * @param arguments Variadic formatting arguments.
+     */
+    template <typename... Arguments>
+    NotImplementedError::NotImplementedError(const std::string &format, const Arguments &...arguments) : Exception(format, arguments...)
+    {
+        _assign_name("NotImplementedError");
     }
 }
 
