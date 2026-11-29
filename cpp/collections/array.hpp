@@ -26,12 +26,12 @@ namespace polutils
                  * @brief Construct a new array with a given capacity.
                  * @exception If the array can not be allocated, an `AllocationError` is thrown.
                  */
-                array_t(std::size_t capacity);
+                explicit array_t(std::size_t capacity);
 
                 /**
                  * @brief Append an item to the array. This method is marked as virtual and can be overridden.
                  * @param item Item to be appended.
-                 * @exception If the array is full, a `ValueError` is thrown.
+                 * @exception If the array is `full`, a `ValueError` is thrown.
                  */
                 virtual void append(Type &&item) override;
 
@@ -162,7 +162,7 @@ namespace polutils
         /**
          * @brief Append an item to the array. This method is marked as virtual and can be overridden.
          * @param item Item to be appended.
-         * @exception If the array is full, a `ValueError` is thrown.
+         * @exception If the array is `full`, a `ValueError` is thrown.
          */
         template <typename Type>
         void array_t<Type>::append(Type &&item)
@@ -201,7 +201,7 @@ namespace polutils
             {
                 __items[current_index] = std::move(__items[current_index + 1]);
             }
-            __size--;
+            std::destroy_at(&__items[--__size]);
         }
 
         /**
