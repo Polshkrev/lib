@@ -42,7 +42,7 @@ namespace polutils
                  * @retval If the array is evaluated to be `empty`, a `nullptr` is returned.
                  * @retval If the given `index` is `outside` of the array `bounds`, a `nullptr` is returned.
                  */
-                virtual const Type *at(std::size_t index) const override;
+                virtual const Type *at(std::size_t index) const noexcept override;
 
                 /**
                  * @brief Remove an element from the array at a given index.
@@ -69,11 +69,6 @@ namespace polutils
                  * @returns True if the size of the array is greater than or equal to its capacity.
                  */
                 constexpr bool is_full(void) const noexcept;
-
-                /**
-                 * @brief Deallocate the array.
-                 */
-                ~array_t(void) noexcept override;
             protected:
                 /**
                  * @brief Resize the array by a factor of two.
@@ -87,11 +82,6 @@ namespace polutils
                  * @exception If the array can not be reallocated, an `AllocationError` is thrown.
                  */
                 void _resize(std::size_t scalar);
-
-                /**
-                 * @brief Delete the array.
-                 */
-                virtual void _delete(void) noexcept;
             protected:
                 /**
                  * @brief Buffer of type generic items.
@@ -115,10 +105,8 @@ namespace polutils
 
 #ifdef ARRAY_IMPLEMENTATION
 
-#include <cstdlib> // std::malloc, std::realloc, std::free
-
 #define EXCEPTIONS_IMPLEMENTATION
-#include "../exceptions.hpp" // AllocationError, ValueError, IndexError, OutOfRangeError
+#include "../exceptions.hpp" // AllocationError, ValueError, OutOfRangeError
 
 #ifndef ARRAY_CAPACITY
     #define ARRAY_CAPACITY 256
@@ -180,7 +168,7 @@ namespace polutils
         void array_t<Type>::append(Type &&item)
         {
             if (is_full()) throw ValueError("Can not add an element to a full array of size %zu.", __size);
-            __items[__size++] = item;
+            __items[__size++] = std::move(item);
         }
 
         /**
@@ -191,7 +179,7 @@ namespace polutils
          * @retval If the given `index` is `outside` of the array `bounds`, a `nullptr` is returned.
          */
         template <typename Type>
-        const Type *array_t<Type>::at(std::size_t index) const
+        const Type *array_t<Type>::at(std::size_t index) const noexcept
         {
             if (is_empty()) return nullptr;
             else if (!__check_bounds(index, 0, __size - 1)) return nullptr;
@@ -211,7 +199,7 @@ namespace polutils
             else if (index >= __size) throw OutOfRangeError("Can not access element outside of array bounds.");
             for (std::size_t current_index = index; current_index + 1 < __size; ++current_index)
             {
-                __items[current_index] = __items[current_index + 1];
+                __items[current_index] = std::move(__items[current_index + 1]);
             }
             __size--;
         }
@@ -273,26 +261,6 @@ namespace polutils
             }
             __items = std::move(resized_items);
             __capacity = new_capacity;
-        }
-
-        /**
-         * @brief Delete the array.
-         */
-        template <typename Type>
-        void array_t<Type>::_delete(void) noexcept
-        {
-            __items.reset();
-            __capacity = 0;
-            __size = 0;
-        }
-
-        /**
-         * @brief Deallocate the array.
-         */
-        template <typename Type>
-        array_t<Type>::~array_t(void) noexcept
-        {
-            _delete();
         }
     }
 }
