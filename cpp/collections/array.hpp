@@ -4,6 +4,7 @@
 #include <memory> // std::unique_ptr, std::make_unique
 
 #include "collection.hpp" // collection_t
+#include "view.hpp" // view_t
 
 namespace polutils
 {
@@ -13,14 +14,14 @@ namespace polutils
          * @brief Standardization of a linear array.
          */
         template <typename Type>
-        struct array_t : public collection_t<Type>
+        struct array_t : public collection_t<Type>, public view_t<Type>
         {
             public:
                 /**
                  * @brief Construct a new array with a fixed capacity.
                  * @exception If the array can not be allocated, an `AllocationError` is thrown.
                  */
-                array_t(void);
+                explicit array_t(void);
 
                 /**
                  * @brief Construct a new array with a given capacity.
@@ -69,6 +70,12 @@ namespace polutils
                  * @returns True if the size of the array is greater than or equal to its capacity.
                  */
                 constexpr bool is_full(void) const noexcept;
+
+                /**
+                 * @brief Obtain a slice of the underlying data of the array.
+                 * @returns A slice of the underlying data of a array.
+                 */
+                virtual slice_t<Type> collect(void) const noexcept override;
             protected:
                 /**
                  * @brief Resize the array by a factor of two.
@@ -184,6 +191,16 @@ namespace polutils
             if (is_empty()) return nullptr;
             else if (!__check_bounds(index, 0, __size - 1)) return nullptr;
             return &__items[index];
+        }
+
+        /**
+         * @brief Obtain a slice of the underlying data of the array.
+         * @returns A slice of the underlying data of a array.
+         */
+        template <typename Type>
+        slice_t<Type> array_t<Type>::collect(void) const noexcept
+        {
+            return slice_t(__items.get(), size());
         }
 
         /**
