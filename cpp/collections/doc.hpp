@@ -3,8 +3,8 @@
 namespace polutils
 {
     /**
-     * @brief `collections` provides generic data structures and utilities for storing and manipulating collections of values.
-     * The collection types are designed to provide an abstraction and standardization of how collections are used.
+     * @brief `collections` provides generic data structures and utilities for `storing` and `manipulating` collections of values.
+     * The collection types are designed to provide an `abstraction` and `standardization` of how collections are `used`.
      *
      * Types:
      *
@@ -17,6 +17,10 @@ namespace polutils
      * - `dynamic_array_t` — Dynamically resizable array.
      * 
      * - `sized_t` - Representation of a `collection_t` with a size.
+     * 
+     * - `view_t` - C++ implementation of a `read-only` `contiguous` interface.
+     * 
+     * - `slice_t` - `Read-only` `contiguous` `iterator` over a collection.
      *
      * Collection:
      *
@@ -32,10 +36,14 @@ namespace polutils
      *
      * `dynamic_array_t` provides a dynamically resizable array.
      * 
+     * Slice:
+     * 
+     * The `slice_t` — as the name would suggest — provides a `read-only` abstraction over a `contiguous` collection.
+     * 
      * Rationale:
      * 
-     * The collection utilities are designed around reusable collection abstractions rather than individual container implementations.
-     * Common collection behavior is centralized where possible, while storage management and resizing remain the responsibility of the appropriate collection type.
+     * The collection utilities are designed around `reusable `collection `abstractions` rather than `individual` container `implementations`.
+     * Common collection `behaviour` is `centralized` where possible, while `storage` management and resizing remain the `responsibility` of the appropriate collection `type`.
      */
     namespace collections {}
 }

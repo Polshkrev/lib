@@ -19,16 +19,16 @@ namespace polutils
              * @brief Append a given item to a collection.
              * @param item Item to append to the collection.
              */
-            virtual void append(Type item) = 0;
+            virtual void append(Type &&item) = 0;
 
             /**
-             * @brief Obtain a mutable pointer to an item within the collection at a given index.
+             * @brief Obtain a view to an item within the collection at a given index.
              * @param index Index at which an item is located.
-             * @returns A mutable pointer to an item located within the collection at a given index.
-             * @exception If the collection is evaluated to be empty, a `ValueError` is thrown.
-             * @exception If the given index is greater than the size of the collection, an `IndexError` is thrown.
+             * @returns A view to an item located within the collection at a given index.
+             * @retval If the collection is `empty`, a `nullptr` is returned.
+             * @retval If the given `index` is `outside` the `bounds` of the collection, a `nullptr` is returned.
              */
-            virtual Type *at(std::size_t index) const = 0;
+            virtual const Type *at(std::size_t index) const noexcept = 0;
 
             /**
              * @brief Remove an item within the collection at a given index.
@@ -38,6 +38,11 @@ namespace polutils
              * @exception If the array's memory can not be reallocated, an `AllocationError` is thrown.
              */
             virtual void remove(std::size_t index) = 0;
+
+            /**
+             * @brief Deallocate the collection.
+             */
+            virtual ~collection_t(void) noexcept = default;
         };
     }
 }

@@ -32,7 +32,7 @@ namespace polutils
              * @param item Item to be appended.
              * @exception If the array can not be reallocated, an `AllocationError` is thrown.
              */
-            void append(Type item) override;
+            void append(Type &&item) override;
         };
     }
 }
@@ -66,13 +66,13 @@ namespace polutils
          * @exception If the array can not be reallocated, an `AllocationError` is thrown.
          */
         template <typename Type>
-        void dynamic_array_t<Type>::append(Type item)
+        void dynamic_array_t<Type>::append(Type &&item)
         {
-            if (this->is_full())
+            if (array_t<Type>::is_full())
             {
-                this->_resize();
+                array_t<Type>::_resize();
             }
-            array_t<Type>::append(item);
+            array_t<Type>::append(std::move(item));
         }
     }
 }
