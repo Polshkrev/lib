@@ -1,6 +1,8 @@
 #ifndef ARRAY_HPP
 #define ARRAY_HPP
 
+#include <memory> // std::unique_ptr, std::make_unique
+
 #include "collection.hpp" // collection_t
 
 namespace polutils
@@ -31,15 +33,16 @@ namespace polutils
                  * @param item Item to be appended.
                  * @exception If the array is full, a `ValueError` is thrown.
                  */
-                virtual void append(Type item) override;
+                virtual void append(Type &&item) override;
 
                 /**
                  * @brief Obtain a mutable pointer to an element at a given index within the array. This method is marked as virtual and can be overridden.
                  * @param index Index at which the element within the array is located.
-                 * @exception If the array is evaluated to be empty, a `ValueError` is thrown.
-                 * @exception If the given index is outside of the array bounds, an `IndexError` is thrown.
+                 * @returns A `view` to the `element` at the given `index` within the array.
+                 * @retval If the array is evaluated to be `empty`, a `nullptr` is returned.
+                 * @retval If the given `index` is `outside` of the array `bounds`, a `nullptr` is returned.
                  */
-                virtual Type *at(std::size_t index) const override;
+                virtual const Type *at(std::size_t index) const override;
 
                 /**
                  * @brief Remove an element from the array at a given index.
@@ -53,25 +56,24 @@ namespace polutils
                  * @brief Obtain the size of the collection.
                  * @returns The size of the collection.
                  */
-                std::size_t size(void) const noexcept;
+                constexpr std::size_t size(void) const noexcept;
 
                 /**
                  * @brief Determine if the collection is empty.
                  * @returns True if the collection is determined to be empty, else false.
                  */
-                virtual bool is_empty(void) const noexcept;
+                constexpr bool is_empty(void) const noexcept;
 
                 /**
                  * @brief Determine if the array is full.
                  * @returns True if the size of the array is greater than or equal to its capacity.
                  */
-                virtual bool is_full(void) const noexcept;
+                constexpr bool is_full(void) const noexcept;
 
                 /**
-                 * @brief Virtual destructor override to cleanup resources.
+                 * @brief Deallocate the array.
                  */
-                virtual ~array_t();
-
+                ~array_t(void) noexcept override;
             protected:
                 /**
                  * @brief Resize the array by a factor of two.
@@ -87,15 +89,14 @@ namespace polutils
                 void _resize(std::size_t scalar);
 
                 /**
-                 * @brief Deallocate the array.
+                 * @brief Delete the array.
                  */
-                virtual void _delete(void);
-
+                virtual void _delete(void) noexcept;
             protected:
                 /**
                  * @brief Buffer of type generic items.
                  */
-                Type *__items;
+                std::unique_ptr<Type []> __items;
 
                 /**
                  * @brief Size of the allocated items.
@@ -120,7 +121,7 @@ namespace polutils
 #include "../exceptions.hpp" // AllocationError, ValueError, IndexError, OutOfRangeError
 
 #ifndef ARRAY_CAPACITY
-#define ARRAY_CAPACITY 256
+    #define ARRAY_CAPACITY 256
 #endif // ARRAY_CAPACITY
 
 namespace
@@ -147,14 +148,7 @@ namespace polutils
          * @exception If the array can not be allocated, an `AllocationError` is thrown.
          */
         template <typename Type>
-        array_t<Type>::array_t(void) : __items(nullptr), __size(0), __capacity(ARRAY_CAPACITY)
-        {
-            __items = static_cast<Type *>(std::malloc(__capacity * sizeof(Type)));
-            if (nullptr == __items)
-            {
-                throw AllocationError("Can not allocate enough memory for the array.");
-            }
-        }
+        array_t<Type>::array_t(void) : array_t<Type>(ARRAY_CAPACITY) {}
 
         /**
          * @brief Construct a new array with a given capacity.
@@ -167,10 +161,13 @@ namespace polutils
             {
                 throw AllocationError("Can not allocate a capacity of zero.");
             }
-            __items = static_cast<Type *>(std::malloc(__capacity * sizeof(Type)));
-            if (nullptr == __items)
+            try
             {
-                throw AllocationError("Can not allocate enough memory for the array.");
+                __items = std::make_unique<Type []>(capacity);
+            }
+            catch (const std::bad_alloc &except)
+            {
+                throw AllocationError("Can not allocate a new array: %s.\n", except.what());
             }
         }
 
@@ -180,32 +177,24 @@ namespace polutils
          * @exception If the array is full, a `ValueError` is thrown.
          */
         template <typename Type>
-        void array_t<Type>::append(Type item)
+        void array_t<Type>::append(Type &&item)
         {
-            if (is_full())
-            {
-                throw ValueError("Can not add an element to a full array of size %zu.", __size);
-            }
+            if (is_full()) throw ValueError("Can not add an element to a full array of size %zu.", __size);
             __items[__size++] = item;
         }
 
         /**
          * @brief Obtain a mutable pointer to an element at a given index within the array. This method is marked as virtual and can be overridden.
          * @param index Index at which the element within the array is located.
-         * @exception If the array is evaluated to be empty, a `ValueError` is thrown.
-         * @exception If the given index is outside of the array bounds, an `IndexError` is thrown.
+         * @returns A `view` to the `element` at the given `index` within the array.
+         * @retval If the array is evaluated to be `empty`, a `nullptr` is returned.
+         * @retval If the given `index` is `outside` of the array `bounds`, a `nullptr` is returned.
          */
         template <typename Type>
-        Type *array_t<Type>::at(std::size_t index) const
+        const Type *array_t<Type>::at(std::size_t index) const
         {
-            if (is_empty())
-            {
-                throw ValueError("Can not access an element from an empty array.");
-            }
-            else if (!__check_bounds(index, 0, __size - 1))
-            {
-                throw IndexError("Can not access element outside of array bounds.");
-            }
+            if (is_empty()) return nullptr;
+            else if (!__check_bounds(index, 0, __size - 1)) return nullptr;
             return &__items[index];
         }
 
@@ -218,21 +207,13 @@ namespace polutils
         template <typename Type>
         void array_t<Type>::remove(std::size_t index)
         {
-            if (is_empty())
-            {
-                throw ValueError("Can not remove an element from an empty array.");
-            }
-            else if (index >= __size)
-            {
-                throw OutOfRangeError("Can not access element outside of array bounds.");
-            }
-
+            if (is_empty()) throw ValueError("Can not remove an element from an empty array.");
+            else if (index >= __size) throw OutOfRangeError("Can not access element outside of array bounds.");
             for (std::size_t current_index = index; current_index + 1 < __size; ++current_index)
             {
                 __items[current_index] = __items[current_index + 1];
             }
-
-            --__size;
+            __size--;
         }
 
         /**
@@ -240,7 +221,7 @@ namespace polutils
          * @returns The size of the collection.
          */
         template <typename Type>
-        std::size_t array_t<Type>::size(void) const noexcept
+        constexpr std::size_t array_t<Type>::size(void) const noexcept
         {
             return __size;
         }
@@ -250,7 +231,7 @@ namespace polutils
          * @returns True if the collection is determined to be empty, else false.
          */
         template <typename Type>
-        bool array_t<Type>::is_empty(void) const noexcept
+        constexpr bool array_t<Type>::is_empty(void) const noexcept
         {
             return __size == 0 || nullptr == __items;
         }
@@ -260,7 +241,7 @@ namespace polutils
          * @returns True if the size of the array is greater than or equal to its capacity.
          */
         template <typename Type>
-        bool array_t<Type>::is_full(void) const noexcept
+        constexpr bool array_t<Type>::is_full(void) const noexcept
         {
             return __size >= __capacity;
         }
@@ -285,36 +266,31 @@ namespace polutils
         {
             if (scalar < 2) return;
             std::size_t new_capacity = __capacity * scalar;
-
-            Type *resized_items = static_cast<Type *>(std::realloc(__items, sizeof(Type) * new_capacity));
-
-            if (nullptr == resized_items)
+            std::unique_ptr<Type []> resized_items = std::make_unique<Type []>(new_capacity);
+            for (std::size_t index = 0; index < __size; ++index)
             {
-                throw AllocationError("Can not resize array.");
+                resized_items[index] = std::move(__items[index]);
             }
-
-            __items = resized_items;
+            __items = std::move(resized_items);
             __capacity = new_capacity;
+        }
+
+        /**
+         * @brief Delete the array.
+         */
+        template <typename Type>
+        void array_t<Type>::_delete(void) noexcept
+        {
+            __items.reset();
+            __capacity = 0;
+            __size = 0;
         }
 
         /**
          * @brief Deallocate the array.
          */
         template <typename Type>
-        void array_t<Type>::_delete(void)
-        {
-            __capacity = 0;
-            __size = 0;
-            if (nullptr == __items) return;
-            std::free(__items);
-            __items = nullptr;
-        }
-
-        /**
-         * @brief Virtual destructor override to cleanup resources.
-         */
-        template <typename Type>
-        array_t<Type>::~array_t()
+        array_t<Type>::~array_t(void) noexcept
         {
             _delete();
         }
