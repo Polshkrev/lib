@@ -24,15 +24,16 @@
     1. [Версия](/docs/ru-RU/cpp/version.md)
     2. [Ошибка](/docs/ru-RU/cpp/exception.md)
     3. [Логгер](/docs/ru-RU/cpp/logger.md)
-    4. [Загрузчик](/docs/ru-RU/c/loader.md)
-    5. [Скопления](/docs/ru-RU/cpp/collections/collections.md)
+    4. [Скопления](/docs/ru-RU/cpp/collections/collections.md)
         1. Интерфейсы
             1. [Скопление](/docs/ru-RU/cpp/collections/collection.md)
-            2. [Размерный](/docs/ru-RU/cpp/collections/sized.md)
+            2. [Толкование](/docs/ru-RU/cpp/collections/view.md)
+            3. [Размерный](/docs/ru-RU/cpp/collections/sized.md)
         2. Структуры
             1. [Список](/docs/ru-RU/cpp/collections/array.md)
             2. [Динамический Список](/docs/ru-RU/cpp/collections/dynamic_array.md)
-    6. Файл
+            3. [Кусок](/docs/ru-RU/cpp/collections/slice.md)
+    5. Файл
         1. [Адрес](/docs/ru-RU/cpp/fayl/path.md)
         2. [Запись](/docs/ru-RU/cpp/fayl/entry.md)
         3. [Каталог](/docs/ru-RU/cpp/fayl/directory.md)
