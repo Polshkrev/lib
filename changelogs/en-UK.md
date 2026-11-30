@@ -1,5 +1,5 @@
 # Changelog
-## v0.45.0 - [[]]
+## v0.45.0 - 2026-11-29
 `Added`
 - CPP
     - Added the `NotImplementedError` exception.
