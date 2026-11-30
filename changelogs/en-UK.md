@@ -1,4 +1,49 @@
 # Changelog
+## v0.45.0 - 2026-11-29
+`Added`
+- CPP
+    - Added the `NotImplementedError` exception.
+    - `collections`
+        - Added `slice_t` type.
+        - Added `view_t` type.
+        - The `collect` method has been added for the `array_t` type.
+        - A `virtual` default `destructor` has been added to the `collection_t` interface.
+
+`Changed`
+- CPP
+    - `collections`
+        - The `array_t` type now uses a `std::unique_ptr` instead of a `raw` pointer. This is to better `strengthen` the `move` semantics within the arrray.
+        - The `append` method for the `collection_t` interface now takes in a `temporary` &mdash; or `owned` &mdash; `reference`.
+        - The `append` method for the `array_t` type now takes in a `temporary` &mdash; or `owned` &mdash; `reference`.
+        - The `append` method for the `dynamic_array_t` type now takes in a `temporary` &mdash; or `owned` &mdash; `reference`.
+        - The `at` method for the `collection_t` interface now returns a `const` &mdash; or `view` &mdash; pointer to the internal data. This is more aligned with `ownership` of the internal data.
+        - The `at` method for the `array_t` type now returns a `const` &mdash; or `view` &mdash; pointer to the internal data. This is more aligned with `ownership` of the internal data.
+        - The `at` method for the `dynamic_array_t` type now returns a `const` &mdash; or `view` &mdash; pointer to the internal data. This is more aligned with `ownership` of the internal data.
+        - The `array_t` now implements the new `view_t` interface.
+        - The `dynamic_array_t` now implements the new `view_t` interface.
+        - The `default` constructor for the `array_t` type has been marked as `explicit`.
+        - The `at` method for the `collection_t` interface has been marked as `noexcept`. This is due to the fact that `nullptr` is used as a `failure` case instead of an `exception`.
+        - The `at` method for the `array_t` type has been marked as `noexcept`. This is due to the fact that `nullptr` is used as a `failure` case instead of an `exception`.
+        - The `at` method for the `dynamic_array_t` type has been marked as `noexcept`. This is due to the fact that `nullptr` is used as a `failure` case instead of an `exception`.
+        - The `size`, `is_empty`, and `is_full` methods for the `array_t` type is now marked as `constexpr`; they are no longer marked as `virtual`.
+        - All documentation has been updated.
+
+`Deprecated`
+- C
+    - `fayl`
+        - All `files.h` `types` and `functions` have been marked as `deprecated`.
+
+`Removed`
+- CPP
+    - The previously `deprecated` `loader.hpp` file has been removed.
+    - `collections`
+        - The `protected` `_delete` method and `destructor` has been removed for the `array_t` type. This is due to the fact that a `default` destructor can be `implemented` by the `compiler`.
+
+`Fixed`
+- CPP
+    - The `OverflowError` and the `UnderflowError` now correctly inherit from the `ValueError` instead of a base `Exception` in the implementation.
+    - `fayl`
+        - `OverflowError` no longer uses its name in its message when `resizing` a `directory`.
 ## v0.44.0 - 2026-11-16
 `Deprecated`
 - CPP

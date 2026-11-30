@@ -23,15 +23,16 @@ If you would like to revise on how to use a single-file header-only library, the
     1. [Version](/docs/en-UK/cpp/version.md)
     2. [Exception](/docs/en-UK/cpp/exception.md)
     3. [Logger](/docs/en-UK/cpp/logger.md)
-    4. [Loader](/docs/en-UK/c/loader.md)
-    5. [Collections](/docs/en-UK/cpp/collections/collections.md)
+    4. [Collections](/docs/en-UK/cpp/collections/collections.md)
         1. Interfaces
             1. [Collection](/docs/en-UK/cpp/collections/collection.md)
-            2. [Sized](/docs/en-UK/cpp/collections/sized.md)
+            2. [View](/docs/en-UK/cpp/collections/view.md)
+            3. [Sized](/docs/en-UK/cpp/collections/sized.md)
         2. Structures
             1. [Array](/docs/en-UK/cpp/collections/array.md)
             2. [Dynamic Array](/docs/en-UK/cpp/collections/dynamic_array.md)
-    6. Fayl
+            3. [Slice](/docs/en-UK/cpp/collections/slice.md)
+    5. Fayl
         1. [Path](/docs/en-UK/cpp/fayl/path.md)
         2. [Entry](/docs/en-UK/cpp/fayl/entry.md)
         3. [Directory](/docs/en-UK/c/fayl/directory.md)
