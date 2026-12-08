@@ -244,9 +244,7 @@ namespace
         {
             throw polutils::IOError("Can not open file '%s' for writing.", path.to_string());
         }
-
         file << content;
-
         if (file.fail())
         {
             throw polutils::IOError("Can not write to file '%s'.", path.to_string());
@@ -290,50 +288,38 @@ namespace
     void copy_file(const char *source, const char *destination)
     {
     #ifdef _WIN32
-
         if (!CopyFile(source, destination, TRUE))
         {
             throw polutils::IOError("Can not copy file '%s' to '%s'.", source, destination);
         }
     #else
-
         int source_file = open(source, O_RDONLY);
-
         if (source_file == -1) throw polutils::IOError("Can not open file '%s'.", source);
-
         int destination_file = open(destination, O_WRONLY | O_CREAT | O_EXCL, 0644);
-
         if (destination_file == -1)
         {
             close(source_file);
             throw polutils::IOError("Can not create file '%s'.", destination);
         }
-
         char buffer[__IO_ENTRY_BUFFER_CAPACITY];
         ssize_t count;
-
         while ((count = read(source_file, buffer, sizeof(buffer))) > 0)
         {
             ssize_t written = 0;
-
             while (written < count)
             {
                 ssize_t result = write(destination_file, buffer + written, count - written);
-
                 if (result == -1)
                 {
                     close(source_file);
                     close(destination_file);
                     throw polutils::IOError("Can not write file '%s'.", destination);
                 }
-
                 written += result;
             }
         }
-
         close(source_file);
         close(destination_file);
-
         if (count == -1) throw polutils::IOError("Can not read file '%s'.", source);
 
     #endif // _WIN32
@@ -353,18 +339,9 @@ namespace polutils
         {
             switch (type)
             {
-                case type_t::FILE:
-                {
-                    return "File";
-                } break;
-                case type_t::DIRECTORY:
-                {
-                    return "Directory";
-                } break;
-                default:
-                {
-                    return "None";
-                } break;
+                case type_t::FILE: return "File";
+                case type_t::DIRECTORY: return "Directory";
+                default: return "None";
             }
         }
 
@@ -416,9 +393,7 @@ namespace polutils
             {
                 throw IOError("Can not create file '%s'.", __path.to_string());
             }
-
             std::ofstream file(__path.to_string(), std::ios::binary);
-
             if (!file.is_open())
             {
                 throw IOError("Can not create file '%s'.", __path.to_string());
@@ -462,30 +437,23 @@ namespace polutils
         {
             if (__type != type_t::FILE)
             {
-                throw IOError("Can not read directory: '%s'.", __path.to_string());
+                throw IOError("Can not read a directory: '%s'.", __path.to_string());
             }
-
             std::ifstream file(__path.to_string(), std::ios::binary);
-
             if (!file.is_open())
             {
                 throw FileNotFoundError("Can not open file '%s'.", __path.to_string());
             }
-
             std::size_t file_size = size();
-
             std::string content(file_size, '\0');
-
             if (file_size > 0)
             {
                 file.read(content.data(), static_cast<std::streamsize>(file_size));
-
                 if (!file)
                 {
                     throw IOError("Can not read file '%s'.", __path.to_string());
                 }
             }
-
             __content = std::move(content);
         }
 
