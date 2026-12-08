@@ -5,9 +5,11 @@
 
 #include <cstddef> // size_t, ptrdiff_t
 
+#include <string> // std::string
+
 #include "../printable.hpp" // printable_t
 
-#include <string> // std::string
+#include "suffix.hpp" // suffix_t, suffix_is_valid, string_to_suffix
 
 #ifdef _WIN32
     #include <minwindef.h> // MAX_PATH
@@ -47,7 +49,7 @@ namespace polutils
              * @returns A new path storing the given raw parameter.
              * @exception If the path can not be constructed, a `ValueError` is thrown.
              */
-            explicit path_t(const std::string &path);
+            explicit path_t(std::string_view path);
 
             /**
              * @brief Determine if the path exists on the filesystem.
@@ -70,11 +72,11 @@ namespace polutils
             path_t filename(void) const;
 
             /**
-             * @brief Obtain the extension of the path.
-             * @returns The extension of the given path.
-             * @returns If the path extension can not be obtained, a `nullptr` is returned.
+             * @brief Obtain the `extension` of the given path.
+             * @returns The `extension` of the given path.
+             * @retval If the path extension can not be obtained, a `std::nullopt` is returned.
              */
-            const char *extension(void) const noexcept;
+            std::optional<suffix_t> extension(void) const noexcept;
 
             /**
              * @brief Obtain the parent directory of the path.
@@ -95,7 +97,7 @@ namespace polutils
              * @brief Obtain the string representation of the path.
              * @returns A string representation of the path.
              */
-            const char *to_string(void) const noexcept override;
+            constexpr const char *to_string(void) const noexcept override;
 
             /**
              * @brief Append a path to another.
@@ -195,7 +197,6 @@ namespace polutils
     #include <unistd.h> // getcwd
 #endif
 
-#define EXCEPTIONS_IMPLEMENTATION
 #include "../exceptions.hpp" // IOError, ValueError
 
 namespace
@@ -220,18 +221,16 @@ namespace
      * @param string String within which to search.
      * @param character Character for which to search.
      * @returns The index of the last occurrence of the given character.
-     * @returns If the given character does not occur within the string, `-1` is returned.
+     * @retval If the given character does not occur within the string, `-1` is returned.
      */
     static ptrdiff_t __find_last_character(const char *string, char character) noexcept
     {
         size_t count = std::strlen(string);
-
         for (size_t index = count; index > 0; index--)
         {
             if (string[index - 1] != character) continue;
             return (ptrdiff_t)(index - 1);
         }
-
         return -1;
     }
 
@@ -240,25 +239,23 @@ namespace
      * @param string String within which to search.
      * @param character Character for which to search.
      * @returns The index of the first occurrence of the given character.
-     * @returns If the given character does not occur within the string, `-1` is returned.
+     * @retval If the given character does not occur within the string, `-1` is returned.
      */
     static ptrdiff_t __find_first_character(const char *string, char character) noexcept
     {
         size_t count = std::strlen(string);
-
         for (size_t index = 0; index < count; index++)
         {
             if (string[index] != character) continue;
             return (ptrdiff_t)index;
         }
-
         return -1;
     }
 
     #ifdef _WIN32
 
     #ifndef WIN32_PATH_ERROR_MESSAGE_SIZE
-    #define WIN32_PATH_ERROR_MESSAGE_SIZE (4 * 1024)
+        #define WIN32_PATH_ERROR_MESSAGE_SIZE (4 * 1024)
     #endif // WIN32_PATH_ERROR_MESSAGE_SIZE
 
     /**
@@ -307,16 +304,11 @@ namespace polutils
         path_t path_t::__with_size(const char *raw, std::size_t size) const
         {
             path_t result{};
-
             if (size >= sizeof(result.__path)) throw ValueError("Raw path exceeds maximum path length.");
-
-            const int written = std::snprintf(result.__path, sizeof(result.__path), "%s", raw);
-
+            int written = std::snprintf(result.__path, sizeof(result.__path), "%s", raw);
             if (written < 0) throw ValueError("Can not write raw string to path.");
             else if (static_cast<std::size_t>(written) != size) throw ValueError("Can not guarantee the size of the raw path.");
-
             result.__count = size;
-
             return result;
         }
 
@@ -332,16 +324,11 @@ namespace polutils
         path_t path_t::__with_prefix(const char *raw, std::size_t size) const
         {
             path_t result{};
-
             if (size >= sizeof(result.__path)) throw ValueError("The given size has exceeded the maximum allowed.");
-
-            const int written = std::snprintf(result.__path, sizeof(result.__path), "%.*s", static_cast<int>(size), raw);
-
+            int written = std::snprintf(result.__path, sizeof(result.__path), "%.*s", static_cast<int>(size), raw);
             if (written < 0) throw ValueError("Can not write raw string to path.");
             else if (static_cast<std::size_t>(written) != size) throw ValueError("The amount written to the path does not match the provided size.");
-
             result.__count = size;
-
             return result;
         }
 
@@ -356,7 +343,7 @@ namespace polutils
             DWORD count = GetCurrentDirectory(sizeof(__path), __path);
             if (count == 0) throw IOError("Can not get current directory: %s\n", __path_error_message_windows(GetLastError()));
             else if (count >= sizeof(__path)) throw IOError("Current directory is too long.\n");
-            __count = (size_t)count;
+            __count = static_cast<std::size_t>(count);
         #else
             if (NULL == getcwd(__path, sizeof(__path))) throw IOError("Can not get current directory: %s\n", std::strerror(errno));
             __count = std::strlen(__path);
@@ -384,7 +371,7 @@ namespace polutils
          * @returns A new path storing the given raw parameter.
          * @exception If the path can not be constructed, a `ValueError` is thrown.
          */
-        path_t::path_t(const std::string &path) : path_t(path.c_str()) {}
+        path_t::path_t(std::string_view path) : path_t(path.data()) {}
 
         /**
          * @brief Determine if the path exists on the filesystem.
@@ -413,7 +400,7 @@ namespace polutils
             DWORD count = GetFullPathName(__path, PATH_MAXIMUM, output.__path, NULL);
             if (count == 0) throw IOError("Can not get absolute path: %s\n", __path_error_message_windows(GetLastError()));
             else if (count >= PATH_MAXIMUM) throw IOError("The absolute path exceeds the maximum path size allowed.\n");
-            output.__count = (size_t)count;
+            output.__count = static_cast<std::size_t>(count);
         #else
             if (NULL == std::realpath(__path, output.__path)) throw IOError("Can not obtain absolute path: %s\n", std::strerror(errno));
             output.__count = std::strlen(output.__path);
@@ -430,33 +417,27 @@ namespace polutils
         {
             ptrdiff_t separator = __find_last_character(__path, PATH_SEPARATOR);
             const char *filename = __path;
-
-            if (separator >= 0) filename += (size_t)separator + 1;
-
+            if (separator >= 0) filename += static_cast<std::size_t>(separator) + 1;
             ptrdiff_t extension = __find_last_character(filename, '.');
-
             if (extension <= 0) return __with_prefix(filename, std::strlen(filename));
-
-            return __with_prefix(filename, (size_t)extension);
+            return __with_prefix(filename, static_cast<std::size_t>(extension));
         }
 
         /**
-         * @brief Obtain the extension of the path.
-         * @returns The extension of the given path.
-         * @returns If the path extension can not be obtained, a `nullptr` is returned.
+         * @brief Obtain the `extension` of the given path.
+         * @returns The `extension` of the given path.
+         * @retval If the path extension can not be obtained, a `std::nullopt` is returned.
          */
-        const char *path_t::extension(void) const noexcept
+        std::optional<suffix_t> path_t::extension(void) const noexcept
         {
             ptrdiff_t separator = __find_last_character(__path, PATH_SEPARATOR);
             const char *filename = __path;
-
-            if (separator >= 0) filename += (size_t)separator + 1;
-
+            if (separator >= 0) filename += static_cast<std::size_t>(separator) + 1;
             ptrdiff_t extension = __find_last_character(filename, '.');
-
-            if (extension <= 0 || filename[extension + 1] == '\0') return nullptr;
-
-            return filename + extension + 1;
+            std::string_view raw = ((filename + extension) + 1);
+            if (extension <= 0 || filename[extension + 1] == '\0') return std::nullopt;
+            else if (!suffix_is_valid(raw)) return std::nullopt;
+            return string_to_suffix(raw);
         }
         
         /**
@@ -467,11 +448,9 @@ namespace polutils
         path_t path_t::parent(void) const
         {
             ptrdiff_t separator = __find_last_character(__path, PATH_SEPARATOR);
-
             if (separator < 0) return __with_size(".", 1);
             else if (separator == 0) return __with_prefix(__path, 1);
-
-            return __with_prefix(__path, (size_t)separator);
+            return __with_prefix(__path, static_cast<std::size_t>(separator));
         }
 
         /**
@@ -486,7 +465,7 @@ namespace polutils
             path_t absolute_path = absolute();
             ptrdiff_t separator = __find_first_character(absolute_path.__path, PATH_SEPARATOR);
             if (separator < 0) return *this;
-            return __with_prefix(absolute_path.__path, (size_t)separator);
+            return __with_prefix(absolute_path.__path, static_cast<std::size_t>(separator));
         #else
             return __with_size("/", 1);
         #endif
@@ -496,7 +475,7 @@ namespace polutils
          * @brief Obtain the string representation of the path.
          * @returns A string representation of the path.
          */
-        const char *path_t::to_string(void) const noexcept
+        constexpr const char *path_t::to_string(void) const noexcept
         {
             return __path;
         }
@@ -510,19 +489,12 @@ namespace polutils
         path_t path_t::operator/(const path_t &child) const
         {
             size_t count = __count + 1 + child.__count;
-
             if (count >= PATH_MAXIMUM) throw ValueError("The length of the appended path has exceeded the maximum size allowed.\n");
-
             path_t output = *this;
-
             output.__path[__count] = PATH_SEPARATOR;
-
-            int n = std::snprintf(output.__path + __count + 1, sizeof(output.__path) - this->__count - 1, "%s", child.__path);
-
-            if ((n < 0) || ((size_t)n != child.__count)) throw ValueError("Path can not be appended.\n");
-
+            int n = std::snprintf((output.__path + __count) + 1, (sizeof(output.__path) - this->__count) - 1, "%s", child.__path);
+            if ((n < 0) || (static_cast<std::size_t>(n) != child.__count)) throw ValueError("Path can not be appended.\n");
             output.__count = count;
-
             return output;
         }
 
