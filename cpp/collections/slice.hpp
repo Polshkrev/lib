@@ -37,9 +37,9 @@ namespace polutils
                  * @brief Access an element at the given index.
                  * @param index Index at which to access the element within the slice.
                  * @returns A view to the element at the given index within the array.
-                 * @exception If the index is `greater` than or `equal` to the `size` of the array, an `IndexError` is thrown.
+                 * @retval If the index is `greater` than or `equal` to the `size` of the array, a `nullptr` is returned.
                  */
-                const Type &at(std::size_t index) const;
+                const Type *at(std::size_t index) const;
 
                 /**
                  * @brief Obtain the number of elements within a slice.
@@ -77,8 +77,6 @@ namespace polutils
 
 #include <limits> // std::numeric_limits<std::size_t>::max
 
-#include "../exceptions.hpp" // IndexError
-
 namespace polutils
 {
     namespace collections
@@ -115,10 +113,10 @@ namespace polutils
              * @exception If the index is `greater` than or `equal` to the `size` of the array, an `IndexError` is thrown.
              */
             template <typename Type>
-            const Type &slice_t<Type>::at(std::size_t index) const
+            const Type *slice_t<Type>::at(std::size_t index) const
             {
-                if (index >= __size) throw IndexError("Can not access slice of size '%zu' at index '%zu'.", __size, index);
-                return __items[index];
+                if (index >= __size) return nullptr;
+                return &__items[index];
             }
 
             /**
