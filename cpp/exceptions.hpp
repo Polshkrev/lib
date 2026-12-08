@@ -180,9 +180,6 @@ namespace polutils
 
 #ifdef EXCEPTIONS_IMPLEMENTATION
 
-#define EXCEPTION_IMPLEMENTATION
-#include "exception.hpp" // Exception
-
 namespace polutils
 {
     /**
