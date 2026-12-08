@@ -110,7 +110,7 @@ namespace polutils
              * @brief Access an element at the given index.
              * @param index Index at which to access the element within the slice.
              * @returns A view to the element at the given index within the array.
-             * @exception If the index is `greater` than or `equal` to the `size` of the array, an `IndexError` is thrown.
+             * @retval If the index is `greater` than or `equal` to the `size` of the array, a `nullptr` is returned.
              */
             template <typename Type>
             const Type *slice_t<Type>::at(std::size_t index) const
