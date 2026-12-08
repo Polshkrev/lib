@@ -83,7 +83,11 @@ bool file_close(descriptor_t file);
     #include <winbase.h> // CreateFileMapping
     #include <minwindef.h> // DWORD
     #include <handleapi.h> // CloseHandle
+    #include <consoleapi.h> // ConsoleCP, ConsoleOutputCP
+    #include <consoleapi2.h> // SetConsoleCP, SetConsoleOutputCP
     #include <fileapi.h> // CreateFile, FILE_ATTRIBUTE_NORMAL
+    #include <winnls.h> // CP_UTF8, MB_ERR_INVALID_CHARS
+    #include <stringapiset.h> // MultiByteToWideChar
     #include <memoryapi.h> // MapViewOfFile, FILE_MAP_READ
     #include <winnt.h> // HANDLE, GENERIC_READ, GENERIC_WRITE, FILE_SHARE_READ, FILE_SHARE_WRITE
 #else
@@ -94,6 +98,23 @@ bool file_close(descriptor_t file);
 #endif // _WIN32
 
 #ifdef _WIN32
+/**
+ * @brief Convert a `c-string` to a `unicode` string.
+ * @param source C-string to convert.
+ * @param destination Unicode result of the conversion.
+ * @param capacity Capacity of the destination buffer.
+ * @returns The amount of `bytes` that were able to be converted.
+ * @retval If the given c-string is unable to be converted to unicode, `zero` is returned.
+ */
+NODISCARD static size_t __file_utf8_to_utf16(const char *source, wchar_t *destination, size_t capacity)
+{
+    if (source == NULL || destination == NULL || capacity == 0) return 0;
+    if (GetConsoleOutputCP() != CP_UTF8) SetConsoleOutputCP(CP_UTF8);
+    if (GetConsoleCP() != CP_UTF8) SetConsoleCP(CP_UTF8);
+    int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1, destination, (int)capacity);
+    return (count > 0) ? (size_t)count : 0;
+}
+
 /**
  * @brief Obtain a native handle of access protections based on the given protection mask.
  * @param protection Protection mask of the desired access.
@@ -133,7 +154,9 @@ NODISCARD descriptor_t file_handle(const char *filename, memory_protection_t pro
 #ifdef _WIN32
     DWORD access = __handle_access_to_native(protection);
     DWORD permission = write ? FILE_SHARE_READ | FILE_SHARE_WRITE : FILE_SHARE_READ;
-    return CreateFile(filename, access, permission, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    wchar_t path[MAX_PATH] = {0};
+    if (__file_utf8_to_utf16(filename, path, MAX_PATH) == 0) return INVALID_DESCRIPTOR;
+    return CreateFileW(path, access, permission, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 #else
     int flags = write ? O_RDWR : O_RDONLY;
     return open(filename, flags);
