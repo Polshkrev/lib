@@ -12,6 +12,7 @@ namespace polutils
 {
     namespace fayl
     {
+        /** @brief Representation of a file suffix i.e. ".go", ".c", ".h", et cetera. */
         enum class suffix_t : std::uint8_t
         {
             A,
@@ -36,6 +37,7 @@ namespace polutils
             JSON,
             LIB,
             LOG,
+            MAN,
             MD,
             NONE,
             O,
@@ -114,6 +116,24 @@ namespace
         {"json",  polutils::fayl::suffix_t::JSON},
         {"lib",   polutils::fayl::suffix_t::LIB},
         {"log",   polutils::fayl::suffix_t::LOG},
+        {"0", polutils::fayl::suffix_t::MAN},
+        {"0p", polutils::fayl::suffix_t::MAN},
+        {"1", polutils::fayl::suffix_t::MAN},
+        {"1p", polutils::fayl::suffix_t::MAN},
+        {"2", polutils::fayl::suffix_t::MAN},
+        {"2type", polutils::fayl::suffix_t::MAN},
+        {"2const", polutils::fayl::suffix_t::MAN},
+        {"3", polutils::fayl::suffix_t::MAN},
+        {"3p", polutils::fayl::suffix_t::MAN},
+        {"3x", polutils::fayl::suffix_t::MAN},
+        {"3const", polutils::fayl::suffix_t::MAN},
+        {"3type", polutils::fayl::suffix_t::MAN},
+        {"3head", polutils::fayl::suffix_t::MAN},
+        {"4", polutils::fayl::suffix_t::MAN},
+        {"5", polutils::fayl::suffix_t::MAN},
+        {"6", polutils::fayl::suffix_t::MAN},
+        {"7", polutils::fayl::suffix_t::MAN},
+        {"8", polutils::fayl::suffix_t::MAN},
         {"md",    polutils::fayl::suffix_t::MD},
         {"o",     polutils::fayl::suffix_t::O},
         {"py",    polutils::fayl::suffix_t::PY},

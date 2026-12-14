@@ -74,9 +74,16 @@ namespace polutils
             /**
              * @brief Obtain the `extension` of the given path.
              * @returns The `extension` of the given path.
-             * @retval If the path extension can not be obtained, a `std::nullopt` is returned.
+             * @retval If the path extension can `not` be obtained, a `nullptr` is returned.
              */
-            std::optional<suffix_t> extension(void) const noexcept;
+            const char *extension(void) const noexcept;
+
+            /**
+             * @brief Obtain the `extension` of the given path.
+             * @returns The `extension` of the given path.
+             * @retval If the path extension can `not` be obtained, a `std::nullopt` is returned.
+             */
+            std::optional<suffix_t> suffix(void) const noexcept;
 
             /**
              * @brief Obtain the parent directory of the path.
@@ -426,16 +433,28 @@ namespace polutils
         /**
          * @brief Obtain the `extension` of the given path.
          * @returns The `extension` of the given path.
-         * @retval If the path extension can not be obtained, a `std::nullopt` is returned.
+         * @retval If the path extension can `not` be obtained, a `nullptr` is returned.
          */
-        std::optional<suffix_t> path_t::extension(void) const noexcept
+        const char *path_t::extension(void) const noexcept
         {
             ptrdiff_t separator = __find_last_character(__path, PATH_SEPARATOR);
             const char *filename = __path;
             if (separator >= 0) filename += static_cast<std::size_t>(separator) + 1;
             ptrdiff_t extension = __find_last_character(filename, '.');
             std::string_view raw = ((filename + extension) + 1);
-            if (extension <= 0 || filename[extension + 1] == '\0') return std::nullopt;
+            if (extension <= 0 || filename[extension + 1] == '\0') return nullptr;
+            return raw.data();
+        }
+
+        /**
+         * @brief Obtain the `extension` of the given path.
+         * @returns The `extension` of the given path.
+         * @retval If the path extension can `not` be obtained, a `std::nullopt` is returned.
+         */
+        std::optional<suffix_t> path_t::suffix(void) const noexcept
+        {
+            const char *raw = extension();
+            if (nullptr == raw) return std::nullopt;
             else if (!suffix_is_valid(raw)) return std::nullopt;
             return string_to_suffix(raw);
         }
