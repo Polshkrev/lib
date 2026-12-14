@@ -7,7 +7,6 @@
 
 #include <string> // std::string
 
-#define PATH_IMPLEMENTATION
 #include "path.hpp" // path_t
 
 namespace polutils
@@ -214,9 +213,10 @@ namespace polutils
 
 #ifdef ENTRY_IMPLEMENTATION
 
-#include <cstdio>    // std::remove, std::rename
-#include <fstream>   // std::ifstream, std::ofstream
+#include <cstdio> // std::remove, std::rename
+
 #include <utility> // std::move
+#include <fstream> // std::ifstream, std::ofstream
 
 #ifdef _WIN32
     #include <fileapi.h> // GetFileAttributesEx, CopyFile
