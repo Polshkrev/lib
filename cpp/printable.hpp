@@ -5,7 +5,7 @@
 
 #include <cstdio> // std::printf, std::fprintf, std::FILE
 
-#include <ostream> // std::ostream
+#include <iosfwd> // std::ostream
 
 #include "../c/attributes.h" // NODISCARD
 
@@ -80,6 +80,8 @@ namespace polutils
 #endif // PRINTABLE_HPP_
 
 #ifdef PRINTABLE_IMPLEMENTATION
+
+#include <ostream> // std::ostream
 
 namespace polutils
 {
