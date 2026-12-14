@@ -5,7 +5,7 @@ description = "Library of single-file stb-like header files for c and c++."
 type = "Library"
 
 [project.version]
-minor = 45
+minor = 46
 
 [license]
 type = "MIT"
