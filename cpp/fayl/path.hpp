@@ -13,9 +13,15 @@
 
 #ifdef _WIN32
     #include <minwindef.h> // MAX_PATH
+    /**
+     * @brief The maximum length of path.
+     */
     #define PATH_MAXIMUM MAX_PATH
 #else
     #include <limits.h> // PATH_MAX
+    /**
+     * @brief The maximum length of path.
+     */
     #define PATH_MAXIMUM PATH_MAX
 #endif
 
