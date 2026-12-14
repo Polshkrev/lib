@@ -7,7 +7,7 @@
 #include <string> // string
 #include <ostream> // ostream
 
-#include "printable.hpp" // printable_t
+// #include "printable.hpp" // printable_t
 
 #include "../c/attributes.h" // NODISCARD
 
