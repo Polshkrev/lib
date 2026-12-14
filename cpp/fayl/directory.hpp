@@ -160,6 +160,8 @@ namespace polutils
     #include <minwindef.h> // HANDLE
     #include <handleapi.h> // INVALID_HANDLE_VALUE, FindClose
     #include <fileapi.h> // FindFirstFile, FindNextFile, WIN32_FIND_DATA, FILE_ATTRIBUTE_DIRECTORY
+    #include <stringapiset.h> // MultiByteToWideChar
+    #include <winnls.h> // CP_UTF8, MB_ERR_INVALID_CHARS
 #elif defined(__linux__)
     #include <dirent.h> // DIR, opendir, readdir, closedir
     #include <sys/stat.h> // stat, struct stat, S_ISDIR
