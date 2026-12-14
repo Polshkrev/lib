@@ -1,4 +1,17 @@
 # Changelog
+## v0.46.0 - [[]]
+`Added`
+- CPP
+    - `fayl`
+        - Added the `suffix_t` type.
+        - Added the `suffix` method for the `path_t` type.
+        - Added the `root` method to the `directory_t` type.
+        - Added the `collect` method to the `directory_t` type.
+
+`Changed`
+- CPP
+    - `collections`
+        - The `at` method for the `slice_t` type now returns a `const pointer`.
 ## v0.45.0 - 2026-11-29
 `Added`
 - CPP
