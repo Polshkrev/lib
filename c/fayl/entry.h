@@ -184,10 +184,6 @@ extern "C" {
 #include <stdint.h> // uintmax_t, SIZE_MAX
 #include <limits.h> // LONG_MAX
 
-#include <wchar.h>
-#include <string.h>
-#include <errno.h>
-
 #ifdef _WIN32
     #include <minwindef.h> // DWORD
     #include <fileapi.h> // GetFileAttributes, INVALID_FILE_ATTRIBUTES
@@ -222,23 +218,6 @@ const char *file_type_to_string(file_type_t file_type)
     }
 }
 
-#ifdef _WIN32
-/**
- * @brief Convert a UTF-8 string to a UTF-16 string.
- * @param source UTF-8 string to convert.
- * @param destination Buffer receiving the UTF-16 string.
- * @param capacity Capacity of the destination buffer.
- * @returns Number of UTF-16 characters written, or 0 on failure.
- */
-NODISCARD size_t __entry_utf8_to_utf16(const char *source, wchar_t *destination, size_t capacity)
-{
-    if (source == NULL || destination == NULL || capacity == 0) return 0;
-    int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1, destination, (int)capacity);
-    return (count > 0) ? (size_t)count : 0;
-}
-#endif // _WIN32
-
-
 /**
  * @brief Obtain the file type of the given path. If the path does not exist, it can not be analysed.
  * @param path Path to analyse.
@@ -247,9 +226,7 @@ NODISCARD size_t __entry_utf8_to_utf16(const char *source, wchar_t *destination,
 static file_type_t _get_file_type(const char *path)
 {
 #ifdef _WIN32
-    wchar_t wide_path[PATH_MAXIMUM] = {0};
-    if (__path_utf8_to_utf16(path, wide_path, PATH_MAXIMUM) == 0) return false;
-    DWORD attribute = GetFileAttributesW(wide_path);
+    DWORD attribute = GetFileAttributes(path);
     if (attribute == INVALID_FILE_ATTRIBUTES) return NONE_ENTRY_TYPE;
     else if (attribute & FILE_ATTRIBUTE_DIRECTORY) return DIRECTORY_ENTRY_TYPE;
     return FILE_ENTRY_TYPE;
@@ -337,26 +314,38 @@ static bool _get_file_size(FILE *file, size_t *result)
  * @exception If the given path can not be read, an `IOError` is printed to `stderr` and the programme exits after the given result is deallocated.
  * @exception If the builder can not be reallocated, an `AllocationError` is printed to standard error and the programme exits after the given result is deallocated.
  */
-bool _read_file(const path_t *path, string_builder_t *result)
+void _read_file(const path_t *path, string_builder_t *result)
 {
-    wchar_t wide_path[PATH_MAXIMUM] = {0};
-    if (__path_utf8_to_utf16(passtr(path), wide_path, PATH_MAXIMUM) == 0) return false;
-    FILE *file = _wfopen(wide_path, L"rb");
-    if (NULL == file) return false;
+    const char *filepath = passtr(path);
+    FILE *file = fopen(filepath, "rb");
+    if (NULL == file)
+    {
+        fprintf(stderr, "IOError: Can not read file: %s.\n", filepath);
+        string_builder_delete(result);
+        exit(1);
+    };
     char buffer[__IO_ENTRY_BUFFER_CAPACITY];
     size_t count;
-    while ((count = fread(buffer, sizeof(char), sizeof(buffer) / sizeof(char), file)) > 0)
+    while ((count = fread(buffer, sizeof(char), sizeof(buffer), file)) > 0)
     {
         string_builder_append_data(result, buffer, count);
     }
+
     if (ferror(file))
     {
+        fprintf(stderr, "IOError: Can not read file: %s.\n", filepath);
         fclose(file);
-        return false;
+        string_builder_delete(result);
+        exit(1);
     }
-    else if (fclose(file) != 0) return false;
+    else if (fclose(file) != 0)
+    {
+        fprintf(stderr, "IOError: Can not close file: %s.\n", filepath);
+        string_builder_delete(result);
+        exit(1);
+    }
+
     string_builder_fit(result);
-    return true;
 }
 
 /**
@@ -371,12 +360,13 @@ bool entry_read(entry_t *entry)
 {
     if (!path_exists(&entry->path))
     {
-        fprintf(stderr, "FileNotFoundError: Can not find file '%s'.\n", passtr(&entry->path));
+        fprintf(stderr, "FileNotFoundError: Can not find file %s.\n", passtr(&entry->path));
         string_builder_delete(&entry->content);
         exit(1);
     }
     else if (entry->type != FILE_ENTRY_TYPE) return false;
-    return _read_file(&entry->path, &entry->content);
+    _read_file(&entry->path, &entry->content);
+    return true;
 }
 
 /**
