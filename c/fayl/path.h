@@ -42,6 +42,13 @@ NODISCARD path_t path_init(void);
 NODISCARD path_t path_from(const char *raw);
 
 /**
+ * @brief Obtain the configuration path.
+ * @returns The user defined configuration path.
+ * @returns If the configuration path does not exist in the enviornment, the current directory is returned.
+ */
+path_t path_configuration(void);
+
+/**
  * @brief Determine if the given path exists on the filesystem.
  * @param path Path to evaluate.
  * @returns True if the path exists on the filesystem, else false.
@@ -134,7 +141,7 @@ NODISCARD const char *path_extension(const path_t *path);
 extern "C" {
 #endif
 
-#include <stdio.h> // fprintf, stderr, snprintf, sprintf
+#include <stdio.h> // fprintf, stderr, snprintf, sprintf, getenv
 #include <stdlib.h> // exit, realpath
 #include <string.h> // strlen, strerror
 #include <errno.h> // errno
@@ -169,6 +176,14 @@ extern "C" {
 #ifndef WIN32_PATH_ERROR_MESSAGE_SIZE
 #define WIN32_PATH_ERROR_MESSAGE_SIZE (4 * 1024)
 #endif // WIN32_PATH_ERROR_MESSAGE_SIZE
+
+#ifndef PATH_CONFIGURATION_DIRECTORY
+    #ifdef _WIN32
+        #define PATH_CONFIGURATION_DIRECTORY "APPDATA"
+    #elif defined(__linux__)
+        #define PATH_CONFIGURATION_DIRECTORY "XDG_CONFIG_HOME"
+    #endif // _WIN32
+#endif // PATH_CONFIGURATION_DIRECTORY
 
 /**
  * @brief Format a `Windows` error code as a string.
@@ -247,9 +262,7 @@ NODISCARD static path_t __path_with_size(const char *raw, size_t size)
         fprintf(stderr, "ValueError: Raw path exceeds maximum path length.\n");
         exit(1);
     }
-
     int n = snprintf(result.raw, sizeof(result.raw), "%s", raw);
-
     if (n < 0)
     {
         fprintf(stderr, "ValueError: Can not write raw string to path.\n");
@@ -260,9 +273,7 @@ NODISCARD static path_t __path_with_size(const char *raw, size_t size)
         fprintf(stderr, "ValueError: Can not guarantee the size of the raw path.\n");
         exit(1);
     }
-
     result.count = size;
-
     return result;
 }
 
@@ -278,15 +289,12 @@ NODISCARD static path_t __path_with_size(const char *raw, size_t size)
 NODISCARD static path_t __path_with_prefix(const char *raw, size_t size)
 {
     path_t result = {0};
-
     if (size >= sizeof(result.raw))
     {
         fprintf(stderr, "ValueError: The given size has exceeded the maximum allowed.\n");
         exit(1);
     }
-
     int n = snprintf(result.raw, sizeof(result.raw), "%.*s", (int)size, raw);
-
     if (n < 0)
     {
         fprintf(stderr, "ValueError: Can not write raw string to path.\n");
@@ -297,10 +305,22 @@ NODISCARD static path_t __path_with_prefix(const char *raw, size_t size)
         fprintf(stderr, "ValueError: The amount written to the path does not match the provided size.\n");
         exit(1);
     }
-
     result.count = size;
-
     return result;
+}
+
+/**
+ * @brief Convert a UTF-8 string to a UTF-16 string.
+ * @param source UTF-8 string to convert.
+ * @param destination Buffer receiving the UTF-16 string.
+ * @param capacity Capacity of the destination buffer.
+ * @returns Number of UTF-16 characters written, or 0 on failure.
+ */
+NODISCARD size_t __path_utf8_to_utf16(const char *source, wchar_t *destination, size_t capacity)
+{
+    if (source == NULL || destination == NULL || capacity == 0) return 0;
+    int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, source, -1, destination, (int)capacity);
+    return (count > 0) ? (size_t)count : 0;
 }
 
 /**
@@ -319,6 +339,18 @@ NODISCARD path_t path_from(const char *raw)
 }
 
 /**
+ * @brief Obtain the configuration path.
+ * @returns The user defined configuration path.
+ * @returns If the configuration path does not exist in the enviornment, the current directory is returned.
+ */
+path_t path_configuration(void)
+{
+    const char *raw = getenv(PATH_CONFIGURATION_DIRECTORY);
+    if (NULL == raw) return path_init();
+    return path_from(raw);
+}
+
+/**
  * @brief Determine if the given path exists on the filesystem.
  * @param path Path to evaluate.
  * @returns True if the path exists on the filesystem, else false.
@@ -326,7 +358,9 @@ NODISCARD path_t path_from(const char *raw)
 NODISCARD bool path_exists(const path_t *path)
 {
 #ifdef _WIN32
-    DWORD attributes = GetFileAttributes(passtr(path));
+    wchar_t wide_path[PATH_MAXIMUM] = {0};
+    if (__path_utf8_to_utf16(passtr(path), wide_path, PATH_MAXIMUM) == 0) return false;
+    DWORD attributes = GetFileAttributesW(wide_path);
     return (attributes != INVALID_FILE_ATTRIBUTES);
 #else
     struct stat stat_buffer = {0};
@@ -387,27 +421,20 @@ NODISCARD const char *passtr(const path_t *path)
 NODISCARD path_t path_append(const path_t *destination, const path_t *source)
 {
     size_t count = destination->count + 1 + source->count;
-
     if (count >= PATH_MAXIMUM)
     {
         fprintf(stderr, "ValueError: The length of the appended path has exceeded the maximum size allowed.\n");
         exit(1);
     }
-
     path_t output = *destination;
-
     output.raw[destination->count] = PATH_SEPARATOR;
-
     int n = snprintf(output.raw + destination->count + 1, sizeof(output.raw) - destination->count - 1, "%s", source->raw);
-
     if ((n < 0) || ((size_t)n != source->count))
     {
         fprintf(stderr, "ValueError: Path can not be appended.\n");
         exit(1);
     }
-
     output.count = count;
-
     return output;
 }
 
@@ -447,13 +474,11 @@ NODISCARD path_t path_append_to(const char *destination, const path_t *source)
 NODISCARD static ptrdiff_t __find_last_character(const char *string, char character)
 {
     size_t count = strlen(string);
-
     for (size_t index = count; index > 0; index--)
     {
         if (string[index - 1] != character) continue;
         return (ptrdiff_t)(index - 1);
     }
-
     return -1;
 }
 
@@ -467,13 +492,11 @@ NODISCARD static ptrdiff_t __find_last_character(const char *string, char charac
 NODISCARD static ptrdiff_t __find_first_character(const char *string, char character)
 {
     size_t count = strlen(string);
-
     for (size_t index = 0; index < count; index++)
     {
         if (string[index] != character) continue;
         return (ptrdiff_t)index;
     }
-
     return -1;
 }
 
@@ -486,10 +509,8 @@ NODISCARD static ptrdiff_t __find_first_character(const char *string, char chara
 NODISCARD path_t path_get_parent(const path_t *path)
 {
     ptrdiff_t separator = __find_last_character(path->raw, PATH_SEPARATOR);
-
     if (separator < 0) return __path_with_size(".", 1);
     else if (separator == 0) return __path_with_prefix(path->raw, 1);
-
     return __path_with_prefix(path->raw, (size_t)separator);
 }
 
@@ -523,13 +544,9 @@ NODISCARD path_t path_filename(const path_t *path)
 {
     ptrdiff_t separator = __find_last_character(path->raw, PATH_SEPARATOR);
     const char *filename = path->raw;
-
     if (separator >= 0) filename += (size_t)separator + 1;
-
     ptrdiff_t extension = __find_last_character(filename, '.');
-
     if (extension <= 0) return __path_with_prefix(filename, strlen(filename));
-
     return __path_with_prefix(filename, (size_t)extension);
 }
 
@@ -542,13 +559,9 @@ NODISCARD const char *path_extension(const path_t *path)
 {
     ptrdiff_t separator = __find_last_character(path->raw, PATH_SEPARATOR);
     const char *filename = path->raw;
-
     if (separator >= 0) filename += (size_t)separator + 1;
-
     ptrdiff_t extension = __find_last_character(filename, '.');
-
     if (extension <= 0 || filename[extension + 1] == '\0') return NULL;
-
     return filename + extension + 1;
 }
 
