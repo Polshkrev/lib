@@ -35,9 +35,7 @@ char *message = buffer_sprintf("Hello, %s!", "World");
 
 ```c
 size_t checkpoint = buffer_save();
-
 char *message = buffer_sprintf("Hello, World!");
-
 buffer_rewind(checkpoint);
 ```
 После перемотки память, занимаемая `message`, снова становится доступной для последующих выделений.
