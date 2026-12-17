@@ -27,17 +27,6 @@ class Exception {
     +to_string() C-String
     +what() C-String
 }
-class AllocationError {}
-class ValueError {}
-class IndexError {}
-class OutOfRangeError {}
-class UnderflowError {}
-class OverflowError {}
-class UnreachableError {}
-class FileNotFoundError {}
-class FileExistsError {}
-class IOError {}
-class NotImplementedError {}
 
 Exception <|-- AllocationError
 Exception <|-- ValueError

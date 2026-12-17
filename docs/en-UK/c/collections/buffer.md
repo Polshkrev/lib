@@ -34,12 +34,10 @@ The buffer supports checkpoints through the `buffer_save` and `buffer_rewind` fu
 This makes it possible to treat a section of the buffer as a temporary allocation scope:
 ```c
 size_t checkpoint = buffer_save();
-
 char *message = buffer_sprintf("Hello, World!");
-
 buffer_rewind(checkpoint);
 ```
-After rewinding, the memory occupied by `message` is available for subsequent allocations.
+After rewinding, the memory occupied by `message` is available for subsequent allocations and may be `overwritten`.
 
 ### Reset
 To completely clear the buffer, the `buffer_reset` function is defined. This moves the buffer's cursor back to the beginning, effectively making the entire buffer available for allocation again.
