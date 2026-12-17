@@ -18,9 +18,9 @@ extern "C" {
  */
 typedef struct
 {
-    char *items;
     size_t size;
     size_t capacity;
+    char *items;
 } string_builder_t;
 
 /**
