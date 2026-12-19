@@ -236,7 +236,7 @@ NODISCARD uint64_t *flag_uint64(const char *name, uint64_t def, const char *desc
  * @exception If the supplied minimum is equal to the current minimum, a `ValueError` is printed to `stderr` and the programme exits.
  * @exception If the supplied maximum is equal to the current maximum, a `ValueError` is printed to `stderr` and the programme exits.
  */
-NODISCARD void flag_uint64_range(uint64_t *flag, uint64_t min, uint64_t max)
+void flag_uint64_range(uint64_t *flag, uint64_t min, uint64_t max)
 {
     static_assert(sizeof(uint64_t) == sizeof(uintptr_t), "This will only work if the size of uint64_t and uintptr_t is the same");
     if (min > max)
