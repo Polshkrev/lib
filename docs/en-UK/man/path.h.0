@@ -1,0 +1,247 @@
+.\"
+.\" Copyright (C) 2026 Polshkrev
+.\"
+.\" SPDX-License-Identifier: MIT
+.\"
+.TH path.h 0 2026-12-16 "polutils" "Programmer's Manual"
+.SH NAME
+path_init, path_from, path_configuration, path_exists, pasb, passtr, path_append, path_append_as, path_append_to, path_get_parent, path_get_root, path_filename, path_extension \-
+manage filesystem paths
+.SH LIBRARY
+polutils utility library
+.SH SYNOPSIS
+.nf
+.B #define PATH_IMPLEMENTATION
+.B #include <lib/c/fayl/path.h>
+.PP
+.B path_t path_init(void);
+.BI "path_t path_from(const char *" raw );
+.PP
+.BI "bool path_exists(const path_t *" path );
+.PP
+.BI "path_t pasb(const path_t *" path );
+.PP
+.BI "const char *passtr(const path_t *" path );
+.PP
+.BI "path_t path_append(const path_t *" destination ,
+.BI "                   const path_t *" source );
+.BI "path_t path_append_as(const path_t *" destination ,
+.BI "                      const char *" source );
+.BI "path_t path_append_to(const char *" destination ,
+.BI "                      const path_t *" source );
+.PP
+.BI "path_t path_get_parent(const path_t *" path );
+.BI "path_t path_get_root(const path_t *" path );
+.PP
+.BI "path_t path_filename(const path_t *" path );
+.BI "const char *path_extension(const path_t *" path );
+.fi
+.SH DESCRIPTION
+The
+.B path.h
+header provides a collection of functions for constructing, inspecting, and manipulating filesystem paths.
+.PP
+Paths are represented by the
+.B path_t
+structure, which stores a sized string reprsentation of an operating system path.
+The maximum permitted path length is determined by the defined macro
+.BR PATH_MAXIMUM .
+.PP
+Path separators are platform-dependent. The library uses the backslash character
+.RB ( \e )
+on Windows and the forward slash character
+.RB ( / )
+on other platforms.
+.PP
+On Windows, paths are treated as UTF-8 strings and converted to UTF-16 when required by operating system functions.
+The library also configures the console input and output code pages to UTF-8 when initialising paths.
+.SS Path construction
+.TP
+.B path_init()
+Initialises a path containing the current working directory.
+.TP
+.BI "path_from(const char *" raw )
+Constructs a path from the given null-terminated string.
+.TP
+.B path_configuration()
+Obtains the user's configuration directory from the environment.
+On Windows, the
+.B APPDATA
+environment variable is used by default.
+On Linux, the
+.B XDG_CONFIG_HOME
+environment variable is used by default.
+If the configured environment variable is unavailable, the current working directory is returned.
+The environment variable can be changed by defining
+.B PATH_CONFIGURATION_DIRECTORY
+before including the implementation.
+.SS Path inspection
+.TP
+.BI "path_exists(const path_t *" path )
+Determines whether the specified path exists on the filesystem.
+Returns
+.B true
+if the path exists, or
+.B false
+otherwise.
+Both files and directories are considered.
+.TP
+.BI "pasb(const path_t *" path )
+Obtains the absolute representation of the specified path.
+.TP
+.BI "passtr(const path_t *" path )
+Returns a pointer to the null-terminated string representation of the specified path.
+.TP
+.BI "path_get_parent(const path_t *" path )
+Obtains the parent directory of the specified path.
+If the path contains no directory separator, the current-directory representation
+.RB ( . )
+is returned.
+If the path is located directly beneath the filesystem root, the root is returned.
+.TP
+.BI "path_get_root(const path_t *" path )
+Obtains the filesystem root of the specified path.
+On Windows, the absolute path is first obtained and its root is extracted.
+If no root separator can be found, the original path is returned unchanged.
+On other platforms, the filesystem root
+.RB ( / )
+is returned.
+.TP
+.BI "path_filename(const path_t *" path )
+Obtains the filename component of the specified path, excluding its extension.
+The final directory separator and all preceding components are ignored.
+If the filename has no extension, the complete filename is returned.
+Hidden directories are proccessed as directories.
+.TP
+.BI "path_extension(const path_t *" path )
+Obtains a pointer to the extension of the specified path, excluding the leading dot.
+Returns
+.B NULL
+if the filename has no extension, begins with a dot, or ends with a dot.
+The returned pointer refers to the original path string.
+.SS Path concatenation
+.TP
+.BI "path_append(const path_t *" destination ", const path_t *" source )
+Appends the source path to the destination path, inserting the platform-specific path separator between them.
+Returns a new path containing the concatenated result.
+.TP
+.BI "path_append_as(const path_t *" destination ", const char *" source )
+Appends a null-terminated string to the destination path.
+The source string is first converted into a
+.BR path_t .
+.TP
+.BI "path_append_to(const char *" destination ", const path_t *" source )
+Appends a path to a null-terminated destination string.
+The destination string is first converted into a
+.BR path_t .
+.SH RETURN VALUE
+Functions returning
+.B path_t
+return a path structure containing the resulting path.
+.PP
+.B path_exists()
+returns
+.B true
+if the specified path exists, and
+.B false
+otherwise.
+.PP
+.B passtr()
+returns a pointer to the null-terminated path string.
+.PP
+.B path_extension()
+returns a pointer to the file extension, or
+.B NULL
+if no extension is present.
+.SH ERRORS
+The library does not use conventional error return values for path construction and manipulation failures.
+Instead, errors are reported to
+.I stderr
+and the programme terminates with a non-zero exit status.
+.TP
+.B ValueError
+Reported when a path cannot be constructed, a path exceeds the maximum permitted length, or a path cannot be concatenated.
+It may also be reported when the parent directory or filename cannot be obtained.
+.TP
+.B IOError
+Reported when an operating system operation required to initialise or resolve a path fails.
+Examples include obtaining the current working directory and resolving an absolute path.
+.SH EXAMPLES
+The following example demonstrates constructing a path, appending a filename, checking whether the resulting path exists, and obtaining its filename and extension.
+.PP
+.nf
+#define PATH_IMPLEMENTATION
+#include <lib/c/fayl/path.h>
+
+#include <stdio.h>
+
+int main(void)
+{
+    path_t directory = path_init();
+    path_t file = path_append_as(
+        &directory,
+        "example.txt"
+    );
+    if (!path_exists(&file))
+    {
+        fprintf(
+            stderr,
+            "IOError: The path '%s' does not exist.\\n",
+            passtr(&file)
+        );
+        return 1;
+    }
+    printf("Path: %s\\n", passtr(&file));
+    path_t filename = path_filename(&file);
+    const char *extension = path_extension(&file);
+    printf("Filename: %s\\n", passtr(&filename));
+    if (extension == NULL)
+    {
+        fprintf(
+            stderr,
+            "IOError: Can not obtain the extension.\\n"
+        );
+    }
+    printf("Extension: %s\\n", extension);
+    return 0;
+}
+.fi
+.PP
+The following example demonstrates obtaining the parent directory and absolute representation of a path.
+.PP
+.nf
+path_t path = path_from("documents/example.txt");
+path_t absolute = pasb(&path);
+path_t parent = path_get_parent(&absolute);
+printf("Absolute: %s\\n", passtr(&absolute));
+printf("Parent: %s\\n", passtr(&parent));
+.fi
+.SH NOTES
+The
+.B path_t
+structure stores paths in a fixed-size buffer.
+No dynamic memory allocation is required when constructing or manipulating paths.
+.PP
+The
+.B count
+member excludes the null terminator.
+Paths must therefore fit within
+.B PATH_MAXIMUM
+bytes, including the terminating null byte.
+.PP
+The
+.B path_append()
+family of functions always inserts a path separator between the destination and source.
+Callers should avoid supplying components that already contain an unwanted leading or trailing separator.
+.PP
+The
+.B pasb()
+function requires the target path to be resolvable by the operating system.
+.SH SEE ALSO
+.BR realpath (3),
+.BR stat (2),
+.BR getcwd (3),
+.BR getenv (3),
+.BR pathconf (3)
+.SH AUTHORS
+Gavriil Polshkrev.
