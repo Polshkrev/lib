@@ -1,5 +1,13 @@
 # Changelog
-## v0.46.0 - [[]]
+## v0.47.0 - 2026-12-19
+`Added`
+- C
+    - `fayl`
+        - Added the `directory_fill` function.
+        - Added the `path_configuration` function.
+    - `docs`
+        - Added the `path.h.0` manual page.
+## v0.46.0 - 2026-12-14
 `Added`
 - CPP
     - `fayl`

@@ -118,6 +118,7 @@ void flag_parse(int argc, char **argv);
  * @param index Index of the positional argument.
  * @returns The positional argument stored at the given index.
  * @returns If the given index is greater than or equal to the positional argument count, `NULL` is returned.
+ * @note The resulting pointer is `not` null-terminated.
  */
 NODISCARD const char *flag_arguments_at(size_t index);
 
@@ -235,7 +236,7 @@ NODISCARD uint64_t *flag_uint64(const char *name, uint64_t def, const char *desc
  * @exception If the supplied minimum is equal to the current minimum, a `ValueError` is printed to `stderr` and the programme exits.
  * @exception If the supplied maximum is equal to the current maximum, a `ValueError` is printed to `stderr` and the programme exits.
  */
-NODISCARD void flag_uint64_range(uint64_t *flag, uint64_t min, uint64_t max)
+void flag_uint64_range(uint64_t *flag, uint64_t min, uint64_t max)
 {
     static_assert(sizeof(uint64_t) == sizeof(uintptr_t), "This will only work if the size of uint64_t and uintptr_t is the same");
     if (min > max)
@@ -302,12 +303,8 @@ NODISCARD static Flag *_flag_find(const char *name)
 {
     for (size_t index = 0; index < __flag_count; ++index)
     {
-        if (!strcmp(__flags[index].name, name))
-        {
-            return &__flags[index];
-        }
+        if (!strcmp(__flags[index].name, name)) return &__flags[index];
     }
-
     return NULL;
 }
 
@@ -324,7 +321,6 @@ static void _flag_scan_string(Flag *flag, int *argc, char ***argv)
         fprintf(stderr, "RuntimeError: No argument provided for \"-%s\".\n", flag->name);
         exit(1);
     }
-
     flag->data[DATA_VAL] = (uintptr_t)_flag_shift_args(argc, argv);
 }
 
@@ -341,15 +337,10 @@ static void _flag_scan_uint64(Flag *flag, int *argc, char ***argv)
         fprintf(stderr, "RuntimeError: No argument provided for \"-%s\".\n", flag->name);
         exit(1);
     }
-
     const char *argument = _flag_shift_args(argc, argv);
-
     errno = 0;
-
     char *endptr = NULL;
-
     unsigned long long int result = strtoull(argument, &endptr, 10);
-
     if (argument == endptr || *endptr != '\0')
     {
         fprintf(stderr, "RuntimeError: '%s' is not a valid number.\n", flag->name);
@@ -360,17 +351,14 @@ static void _flag_scan_uint64(Flag *flag, int *argc, char ***argv)
         fprintf(stderr, "OverflowError: '%s' is a 64 bit unsigned integer overflow.\n", flag->name);
         exit(1);
     }
-
     uint64_t value = result;
     uint64_t minimum = *(uint64_t *) &flag->data[DATA_MIN];
     uint64_t maximum = *(uint64_t *) &flag->data[DATA_MAX];
-
     if (!(minimum <= value && value <= maximum))
     {
         fprintf(stderr, "ValueError: The value provided for the argument " "\"-%s\" is outside of the [%"PRIu64"..%"PRIu64"] range.\n", flag->name, minimum, maximum);
         exit(1);
     }
-
     *(uint64_t *) &flag->data[DATA_VAL] = value;
 }
 
@@ -416,7 +404,6 @@ static void __flag_append_positional(const char *argument)
         fprintf(stderr, "ValueError: Amount of positional arguments have exceeded capacity.\n");
         exit(1);
     }
-
     __positional_arguments[__positional_argument_count++] = argument;
     __positional_arguments[__positional_argument_count] = NULL;
 }
@@ -429,7 +416,6 @@ static void __flag_append_positional(const char *argument)
 static void _flag_scan(int argc, char **argv)
 {
     _flag_shift_args(&argc, &argv);
-
     while (argc > 0)
     {
         const char *argument = _flag_shift_args(&argc, &argv);
@@ -444,15 +430,12 @@ static void _flag_scan(int argc, char **argv)
             __flag_append_positional(argument);
             continue;
         }
-
         Flag *flag = _flag_find(argument + 1);
-
         if (flag == NULL)
         {
             fprintf(stderr, "ValueError: Unknown Flag \"%s\".\n", argument + 1);
             exit(1);
         }
-
         _flag_scan_value(flag, &argc, &argv);
     }
 }
@@ -518,14 +501,8 @@ void flag_print_help(FILE *stream, bool print_default)
     {
         fprintf(stream, "\n");
         const Flag *flag = &__flags[index];
-
         fprintf(stream, "\t-%s\n\t\t%s", flag->name, flag->desc);
-
-        if (print_default)
-        {
-            _flag_print_default(stream, flag);
-        }
-
+        if (print_default) _flag_print_default(stream, flag);
         _flag_print_range(stream, flag);
     }
 }
@@ -544,14 +521,11 @@ void flag_set_programme_name(const char *name)
  * @param index Index of the positional argument.
  * @returns The positional argument stored at the given index.
  * @returns If the given index is greater than or equal to the positional argument count, `NULL` is returned.
+ * @note The resulting pointer is `not` null-terminated.
  */
 NODISCARD const char *flag_arguments_at(size_t index)
 {
-    if (index >= __positional_argument_count)
-    {
-        return NULL;
-    }
-
+    if (index >= __positional_argument_count) return NULL;
     return __positional_arguments[index];
 }
 
